@@ -67,3 +67,53 @@
 - **Row Level Security (RLS) & `profiles`**
   - Každý uživatel vidí a upravuje výhradně své řádky (`auth.uid() = user_id` / `id`) v tabulkách `profiles`, `vehicles`, `service_records`, `record_photos` a vlastní složku `{uid}/` v bucketu `garage-media`.
   - Po registraci trigger `on_auth_user_created` automaticky založí záznam v `public.profiles`.
+---
+
+## Technologický stack
+
+| Vrstva | Technologie |
+| :--- | :--- |
+| **Framework** | Next.js 16.4 (App Router, Turbopack), React 19.3, TypeScript 5 |
+| **Stylování & UI** | Tailwind CSS v4, Radix UI, vlastní *Refined Obsidian* design systém |
+| **Vizualizace & Ikony** | Recharts, Lucide React |
+| **Auth & Databáze** | Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostgreSQL + RLS) |
+| **Úložiště médií** | Supabase Storage (`garage-media`, soukromý bucket se signed URLs) |
+| **Nasazení** | Vercel |
+
+---
+
+## Struktura projektu
+
+```text
+src/
+├── proxy.ts                        # Next.js 16 proxy pro obnovu session a ochranu tras
+├── app/
+│   ├── layout.tsx                  # Kořenový layout, AuthProvider, Geist fonty, PWA metadata
+│   ├── page.tsx                    # Chráněný vstupní bod aplikace (ProtectedRoute)
+│   ├── prihlaseni/page.tsx         # Přihlášení, registrace (min. 8 znaků + shoda) a Magic Link
+│   └── globals.css                 # Obsidian design tokens & @media print pravidla
+├── components/
+│   ├── auth-provider.tsx           # AuthContext, onAuthStateChange, signIn/signUp/signOut
+│   ├── protected-route.tsx         # Klientská ochrana soukromých stránek
+│   ├── garage-app.tsx              # Hlavní shell (desktop sidebar + mobilní hlavička/navigace)
+│   ├── dashboard-view.tsx          # Bento KPI, Recharts grafy, poslední aktivita
+│   ├── service-log-view.tsx        # Vyhledávatelná servisní knížka
+│   ├── garage-view.tsx             # Karta garáže a správa vozidel
+│   ├── export-view.tsx             # Tiskový výstup do PDF
+│   ├── vehicle-header.tsx          # Kompaktní hlavička vozu s VIN a parametry
+│   └── ui/                         # Znovupoužitelné Radix/Tailwind UI komponenty
+├── lib/
+│   ├── garage-store.ts             # Datová vrstva napojená na useAuth (Supabase + demo fallback)
+│   ├── format.ts                   # Formátování Kč, km, dat a expirací
+│   ├── image-compression.ts        # Klientská komprese nahraných fotografií
+│   └── supabase/
+│       ├── client.ts               # Sdílený singleton browser klient
+│       ├── server.ts               # Server Component / Route Handler klient
+│       └── middleware.ts           # updateSession & přesměrování nepřihlášených
+└── types/
+    └── database.ts                 # TypeScript typy (Profile, Vehicle, ServiceRecord, RecordPhoto)
+supabase/
+├── migrations/
+│   └── 001_init.sql                # Kompletní migrace (tabulky, triggery, indexy, RLS, Storage)
+└── schema.sql                      # Původní referenční schéma
+```
