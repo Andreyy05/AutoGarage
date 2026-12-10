@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { useAuth } from "@/components/auth-provider";
+import { createClient } from "@/lib/supabase/client";
 import { DEMO_RECORDS, DEMO_VEHICLES } from "@/lib/demo-data";
 import { compressImageFile } from "@/lib/image-compression";
 import type {
@@ -30,14 +31,20 @@ export interface GarageStoreState {
 }
 
 export function useGarageStore() {
-  const supabaseEnabled = isSupabaseConfigured();
+  const {
+    user: authUser,
+    loading: authLoading,
+    configured: supabaseEnabled,
+  } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [records, setRecords] = useState<ServiceRecord[]>([]);
   const [activeVehicleId, setActiveVehicleIdState] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [demoEmail, setDemoEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const userId = supabaseEnabled ? authUser?.id ?? null : "demo-user";
+  const userEmail = supabaseEnabled ? authUser?.email ?? null : demoEmail;
 
   const selectVehicle = useCallback((id: string) => {
     setActiveVehicleIdState(id);
@@ -76,9 +83,8 @@ export function useGarageStore() {
 
         setVehicles(parsedVehicles);
         setRecords(parsedRecords);
-        setUserEmail("ukazka@autogaraz.cz");
-        setUserId("demo-user");
-
+        setDemoEmail("ukazka@autogaraz.cz");
+        
         const savedId = window.localStorage.getItem(ACTIVE_VEHICLE_KEY);
         const validId =
           parsedVehicles.find((v) => v.id === savedId)?.id ??
@@ -95,21 +101,20 @@ export function useGarageStore() {
       return;
     }
 
+    if (authLoading) {
+      return;
+    }
+
+    if (!authUser) {
+      setVehicles([]);
+      setRecords([]);
+      setActiveVehicleIdState(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const supabase = createClient();
-      const {
-        data: { user },
-        error: userErr,
-      } = await supabase.auth.getUser();
-
-      if (userErr) throw userErr;
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-
-      setUserEmail(user.email ?? null);
-      setUserId(user.id);
 
       const [vehiclesRes, recordsRes, photosRes] = await Promise.all([
         supabase
@@ -201,7 +206,7 @@ export function useGarageStore() {
     } finally {
       setLoading(false);
     }
-  }, [supabaseEnabled]);
+  }, [supabaseEnabled, authLoading, authUser]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
