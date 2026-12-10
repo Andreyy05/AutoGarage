@@ -117,3 +117,51 @@ supabase/
 │   └── 001_init.sql                # Kompletní migrace (tabulky, triggery, indexy, RLS, Storage)
 └── schema.sql                      # Původní referenční schéma
 ```
+---
+
+## Rychlé lokální spuštění
+
+1. **Naklonujte repozitář a nainstalujte závislosti:**
+   ```bash
+   git clone https://github.com/Andreyy05/AutoGarage.git
+   cd AutoGarage
+   npm install
+   ```
+
+2. **Spusťte vývojový server:**
+   ```bash
+   npm run dev
+   ```
+   Aplikace bude dostupná na [http://localhost:3000](http://localhost:3000). Bez `.env.local` se automaticky spustí v lokálním ukázkovém režimu.
+
+3. **Dostupné skripty:**
+   ```bash
+   npm run dev     # Vývojový server (Turbopack)
+   npm run build   # Produkční build
+   npm run start   # Spuštění produkčního serveru
+   npm run lint    # Kontrola kódu přes ESLint
+   ```
+
+---
+
+## Napojení na Supabase
+
+1. Vytvořte projekt na [supabase.com](https://supabase.com).
+2. V **SQL Editoru** spusťte kompletní migraci [`supabase/migrations/001_init.sql`](./supabase/migrations/001_init.sql), která vytvoří:
+   - tabulky `profiles`, `vehicles`, `service_records` a `record_photos`,
+   - trigger `on_auth_user_created` (automatické založení profilu po registraci) a `updated_at` triggery,
+   - indexy a **Row Level Security (RLS)** politiky pro všechny tabulky,
+   - soukromý Storage bucket `garage-media` s RLS politikami pro složky `{uid}/`.
+3. Zkopírujte šablonu proměnných prostředí:
+   ```bash
+   cp .env.example .env.local
+   ```
+   a doplňte hodnoty z **Supabase Dashboard → Project Settings → API**:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://vas-projekt.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=vas-publishable-nebo-anon-klic
+   ```
+4. V **Authentication → URL Configuration** nastavte:
+   - **Site URL**: `http://localhost:3000` (případně produkční URL)
+   - **Redirect URLs**: `http://localhost:3000/**` a produkční doménu
+5. *(Volitelně pro lokální testování)* V **Authentication → Providers → Email** můžete dočasně vypnout **Confirm email**, aby nově registrovaní uživatelé získali session ihned bez potvrzování odkazu v e-mailu.
