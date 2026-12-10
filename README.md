@@ -165,3 +165,14 @@ supabase/
    - **Site URL**: `http://localhost:3000` (případně produkční URL)
    - **Redirect URLs**: `http://localhost:3000/**` a produkční doménu
 5. *(Volitelně pro lokální testování)* V **Authentication → Providers → Email** můžete dočasně vypnout **Confirm email**, aby nově registrovaní uživatelé získali session ihned bez potvrzování odkazu v e-mailu.
+---
+
+## Nasazení na Vercel
+
+1. Importujte repozitář **`Andreyy05/AutoGarage`** na [vercel.com/new](https://vercel.com/new).
+2. V **Project Settings → Environment Variables** přidejte proměnné pro **Production** (případně i *Preview* a *Development*):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   > **Důležité:** Pokud Vercel označí `NEXT_PUBLIC_*` proměnnou jako *Sensitive / Secret*, přepněte její typ na **Config** (jde o veřejné klientské klíče — data chrání databázové RLS politiky).
+3. Klikněte na **Deploy** (pokud jste proměnné přidali až po prvním buildu, spusťte v **Deployments → ⋯ → Redeploy**, aby se proměnné vložily do klientského bundlu).
+4. Do **Supabase Dashboard → Authentication → URL Configuration** přidejte vaši produkční doménu (např. `https://vase-appka.vercel.app/**`).
