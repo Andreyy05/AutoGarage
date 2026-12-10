@@ -29,3 +29,41 @@
 <div align="center">
   <img src="./docs/preview.jpg" alt="Náhled rozhraní AutoGaráž" width="100%" />
 </div>
+---
+
+## Hlavní funkce
+
+- **Přehledový dashboard (Bento KPI & Grafy)**
+  - Okamžitý přehled celkových investic, poměru nákladů na **Díly vs. Práce**, přepočtu **nákladů na 1 km** a hlídání platnosti **STK, dálniční známky a pojištění**.
+  - Interaktivní prstencový graf rozpadu podle kategorií a sloupcový graf vývoje výdajů v čase (měsíčně / ročně).
+  - Rychlý přehled posledních 5 servisních záznamů.
+- **Elektronická servisní knížka**
+  - Evidence servisních zásahů s rozlišením kategorií (*Pravidelný servis*, *Oprava*, *Úpravy / Tuning*, *Detailing & Péče*, *Pneumatiky & Kola*, *Administrativa / STK / Poplatky*).
+  - Ukládání OEM kódů dílů, odkazů na produkty, nájezdu v km a poznámek.
+  - Fulltextové vyhledávání, filtrování podle kategorií a detailní náhled záznamu.
+- **Fotogalerie & komprese médií**
+  - Nahrávání úvodní fotografie vozidla i příloh (faktur, fotek dílů) přímo k servisním záznamům.
+  - Automatická klientská komprese obrázků před nahráním do soukromého Supabase Storage bucketu (`garage-media`) se zobrazováním přes dočasné podepsané URL a celoobrazkový lightbox.
+- **Správa více vozidel (Garáž)**
+  - Rychlé přepínání mezi vozidly z postranního panelu i mobilní hlavičky, kopírování VIN jedním kliknutím.
+- **Export & tisk do PDF**
+  - Dedikovaný tiskový pohled (`@media print`) pro čistý export kompletní servisní historie do PDF při prodeji vozu nebo pro vlastní archiv.
+- **Mobilní PWA & ukázkový režim**
+  - Podpora instalace na plochu iOS/Android (`manifest.json`, bezpečné zóny `viewport-fit=cover`) a spodní navigace pro ovládání jednou rukou.
+  - Bez nakonfigurovaného Supabase běží aplikace v lokálním ukázkovém režimu (`localStorage`).
+
+---
+
+## Autentizace a zabezpečení
+
+- **Centrální `AuthProvider` (`src/components/auth-provider.tsx`)**
+  - Spravuje `user`, `session`, `loading` a metody `signUp`, `signIn`, `signOut` s automatickou synchronizací přes `supabase.auth.onAuthStateChange` (perzistentní session po refreshi i napříč panely prohlížeče).
+- **Přihlášení, registrace i Magic Link (`/prihlaseni`)**
+  - Validace formátu e-mailu, minimální délky hesla **8 znaků** a shody hesla při registraci.
+  - České chybové hlášky a upozornění na potvrzovací e-mail, pokud je v Supabase zapnutý.
+- **Dvouvrstvá ochrana tras**
+  - **Server-side**: `src/proxy.ts` + `src/lib/supabase/middleware.ts` ověřují session přes `supabase.auth.getUser()` a přesměrovávají nepřihlášené uživatele na `/prihlaseni`.
+  - **Client-side**: `ProtectedRoute` (`src/components/protected-route.tsx`) hlídá změny stavu přihlášení v reálném čase (např. při odhlášení nebo vypršení session).
+- **Row Level Security (RLS) & `profiles`**
+  - Každý uživatel vidí a upravuje výhradně své řádky (`auth.uid() = user_id` / `id`) v tabulkách `profiles`, `vehicles`, `service_records`, `record_photos` a vlastní složku `{uid}/` v bucketu `garage-media`.
+  - Po registraci trigger `on_auth_user_created` automaticky založí záznam v `public.profiles`.
