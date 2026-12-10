@@ -29,7 +29,7 @@ import { VehicleFormDialog } from "@/components/vehicle-form-dialog";
 import { VehicleHeader } from "@/components/vehicle-header";
 import { formatKm } from "@/lib/format";
 import { useGarageStore } from "@/lib/garage-store";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 import type { ServiceRecord, Vehicle } from "@/types/database";
 
@@ -37,6 +37,7 @@ type ActiveTab = "overview" | "log" | "garage" | "export";
 
 export function GarageApp() {
   const router = useRouter();
+  const { signOut, configured } = useAuth();
   const store = useGarageStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
 
@@ -52,12 +53,11 @@ export function GarageApp() {
   const [detailOpen, setDetailOpen] = useState(false);
 
   async function handleSignOut() {
-    if (!isSupabaseConfigured()) {
+    if (!configured) {
       router.push("/prihlaseni");
       return;
     }
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOut();
     router.push("/prihlaseni");
     router.refresh();
   }
@@ -279,33 +279,49 @@ export function GarageApp() {
             <span className="font-semibold text-sm text-white">AutoGaráž</span>
           </div>
 
-          <div className="flex-1 max-w-[210px]">
-            {store.vehicles.length > 0 ? (
-              <Select
-                value={store.activeVehicleId ?? ""}
-                onValueChange={store.selectVehicle}
-              >
-                <SelectTrigger className="h-9 text-xs bg-zinc-900">
-                  <SelectValue placeholder="Vyberte auto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {store.vehicles.map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.nickname} ({v.make})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-full"
-                onClick={openAddVehicle}
-              >
-                + Přidat auto
-              </Button>
-            )}
+          <div className="flex items-center gap-1.5 flex-1 max-w-[250px] justify-end">
+            <div className="flex-1 min-w-0">
+              {store.vehicles.length > 0 ? (
+                <Select
+                  value={store.activeVehicleId ?? ""}
+                  onValueChange={store.selectVehicle}
+                >
+                  <SelectTrigger className="h-9 text-xs bg-zinc-900">
+                    <SelectValue placeholder="Vyberte auto" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {store.vehicles.map((v) => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.nickname} ({v.make})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  onClick={openAddVehicle}
+                >
+                  + Přidat auto
+                </Button>
+              )}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 shrink-0"
+              title={
+                store.userEmail
+                  ? `Odhlásit se (${store.userEmail})`
+                  : "Odhlásit se"
+              }
+              aria-label="Odhlásit se"
+              onClick={handleSignOut}
+            >
+              <LogOut className="h-4 w-4 text-zinc-400" />
+            </Button>
           </div>
         </div>
       </header>
