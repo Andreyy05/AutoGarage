@@ -37,7 +37,7 @@ type ActiveTab = "overview" | "log" | "garage" | "export";
 
 export function GarageApp() {
   const router = useRouter();
-  const { signOut, configured } = useAuth();
+  const { signOut, configured, isDemoSession, exitDemoMode } = useAuth();
   const store = useGarageStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
 
@@ -53,6 +53,12 @@ export function GarageApp() {
   const [detailOpen, setDetailOpen] = useState(false);
 
   async function handleSignOut() {
+    if (isDemoSession) {
+      exitDemoMode();
+      router.push("/prihlaseni");
+      router.refresh();
+      return;
+    }
     if (!configured) {
       router.push("/prihlaseni");
       return;
