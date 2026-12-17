@@ -39,6 +39,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  const hasDemoCookie = request.cookies.get("autogarage_demo")?.value === "1";
   const isAuthPage = pathname.startsWith("/prihlaseni");
   const isPublicAsset =
     pathname.startsWith("/_next") ||
@@ -46,7 +47,7 @@ export async function updateSession(request: NextRequest) {
     pathname === "/manifest.json" ||
     pathname === "/favicon.ico";
 
-  if (!user && !isAuthPage && !isPublicAsset) {
+  if (!user && !hasDemoCookie && !isAuthPage && !isPublicAsset) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/prihlaseni";
     return NextResponse.redirect(redirectUrl);
