@@ -6,15 +6,15 @@ import { useAuth } from "@/components/auth-provider";
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user, loading, configured } = useAuth();
+  const { user, loading, configured, isDemoSession } = useAuth();
 
   useEffect(() => {
-    if (configured && !loading && !user) {
+    if (configured && !isDemoSession && !loading && !user) {
       router.replace("/prihlaseni");
     }
-  }, [configured, loading, user, router]);
+  }, [configured, isDemoSession, loading, user, router]);
 
-  if (configured && (loading || !user)) {
+  if (configured && !isDemoSession && (loading || !user)) {
     return (
       <div className="min-h-dvh bg-[#09090b] flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-4">
