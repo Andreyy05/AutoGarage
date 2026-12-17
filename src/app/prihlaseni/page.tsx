@@ -23,7 +23,7 @@ const MIN_PASSWORD_LENGTH = 8;
 
 export default function PrihlaseniPage() {
   const router = useRouter();
-  const { user, configured, signIn, signUp } = useAuth();
+  const { user, configured, isDemoSession, enterDemoMode, signIn, signUp } = useAuth();
 
   const [tab, setTab] = useState<"login" | "register" | "magic">("login");
   const [email, setEmail] = useState("");
@@ -34,10 +34,16 @@ export default function PrihlaseniPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (configured && user) {
+    if (configured && (user || isDemoSession)) {
       router.replace("/");
     }
-  }, [configured, user, router]);
+  }, [configured, user, isDemoSession, router]);
+
+  function handleEnterDemo() {
+    enterDemoMode();
+    router.push("/");
+    router.refresh();
+  }
 
   function resetFeedback() {
     setError(null);
