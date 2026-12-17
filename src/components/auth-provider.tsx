@@ -11,6 +11,15 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
+const DEMO_COOKIE_NAME = "autogarage_demo";
+
+function hasDemoCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie
+    .split("; ")
+    .some((cookie) => cookie === `${DEMO_COOKIE_NAME}=1`);
+}
+
 export interface AuthActionResult {
   error: Error | null;
   needsEmailConfirmation?: boolean;
@@ -21,6 +30,9 @@ interface AuthContextValue {
   session: Session | null;
   loading: boolean;
   configured: boolean;
+  isDemoSession: boolean;
+  enterDemoMode: () => void;
+  exitDemoMode: () => void;
   signUp: (email: string, password: string) => Promise<AuthActionResult>;
   signIn: (email: string, password: string) => Promise<AuthActionResult>;
   signOut: () => Promise<void>;
@@ -32,9 +44,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [isDemoSession, setIsDemoSession] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(configured);
 
   useEffect(() => {
+    const demoActive = hasDemoCookie();
+    if (demoActive) {
+      setIsDemoSession(true);
+    }
+
     if (!configured) {
       return;
     }
@@ -74,6 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
+      if (nextSession?.user) {
+        document.cookie = `${DEMO_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
+        setIsDemoSession(false);
+      }
       setLoading(false);
     });
 
@@ -82,6 +104,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       subscription.unsubscribe();
     };
   }, [configured]);
+
+  const enterDemoMode = useCallback(() => {
+    if (typeof document !== "undefined") {
+      document.cookie = `${DEMO_COOKIE_NAME}=1; path=/; max-age=604800; SameSite=Lax`;
+    }
+    setIsDemoSession(true);
+    setLoading(false);
+  }, []);
+
+  const exitDemoMode = useCallback(() => {
+    if (typeof document !== "undefined") {
+      document.cookie = `${DEMO_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
+    }
+    setIsDemoSession(false);
+  }, []);
 
   const signUp = useCallback(
     async (email: string, password: string): Promise<AuthActionResult> => {
@@ -140,6 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    exitDemoMode();
     if (!configured) return;
     try {
       const supabase = createClient();
@@ -150,7 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(null);
       setUser(null);
     }
-  }, [configured]);
+  }, [configured, exitDemoMode]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -158,11 +196,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       loading,
       configured,
+      isDemoSession,
+      enterDemoMode,
+      exitDemoMode,
       signUp,
       signIn,
       signOut,
     }),
-    [user, session, loading, configured, signUp, signIn, signOut]
+    [
+      user,
+      session,
+      loading,
+      configured,
+      isDemoSession,
+      enterDemoMode,
+      exitDemoMode,
+      signUp,
+      signIn,
+      signOut,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
