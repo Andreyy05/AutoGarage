@@ -404,6 +404,21 @@ export default function PrihlaseniPage() {
                   </form>
                 </TabsContent>
               </Tabs>
+
+              <div className="mt-6 pt-5 border-t border-white/[0.08] space-y-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full border-amber-500/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 hover:text-amber-100"
+                  onClick={handleEnterDemo}
+                >
+                  <Sparkles className="h-4 w-4 text-amber-400" />
+                  Vyzkoušet demo účet (bez registrace)
+                </Button>
+                <p className="text-center text-[11px] text-zinc-500">
+                  Okamžitý náhled s ukázkovými vozidly uloženými lokálně v prohlížeči.
+                </p>
+              </div>
             </CardContent>
           </Card>
         )}
