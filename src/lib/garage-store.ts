@@ -35,7 +35,9 @@ export function useGarageStore() {
     user: authUser,
     loading: authLoading,
     configured: supabaseEnabled,
+    isDemoSession,
   } = useAuth();
+  const useLocalDemo = !supabaseEnabled || isDemoSession;
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [records, setRecords] = useState<ServiceRecord[]>([]);
   const [activeVehicleId, setActiveVehicleIdState] = useState<string | null>(null);
@@ -43,8 +45,8 @@ export function useGarageStore() {
   const [demoEmail, setDemoEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const userId = supabaseEnabled ? authUser?.id ?? null : "demo-user";
-  const userEmail = supabaseEnabled ? authUser?.email ?? null : demoEmail;
+  const userId = useLocalDemo ? "demo-user" : authUser?.id ?? null;
+  const userEmail = useLocalDemo ? demoEmail : authUser?.email ?? null;
 
   const selectVehicle = useCallback((id: string) => {
     setActiveVehicleIdState(id);
@@ -57,7 +59,7 @@ export function useGarageStore() {
     setLoading(true);
     setError(null);
 
-    if (!supabaseEnabled) {
+    if (useLocalDemo) {
       try {
         const storedVehicles = window.localStorage.getItem(LOCAL_VEHICLES_KEY);
         const storedRecords = window.localStorage.getItem(LOCAL_RECORDS_KEY);
@@ -206,7 +208,7 @@ export function useGarageStore() {
     } finally {
       setLoading(false);
     }
-  }, [supabaseEnabled, authLoading, authUser]);
+  }, [useLocalDemo, authLoading, authUser]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -242,7 +244,7 @@ export function useGarageStore() {
         ? vehicles.find((v) => v.id === options.vehicleId)
         : undefined;
 
-      if (!supabaseEnabled) {
+      if (useLocalDemo) {
         let coverUrl = options?.removeCover
           ? null
           : existing?.cover_photo_url ?? null;
@@ -331,12 +333,12 @@ export function useGarageStore() {
       await loadData();
       return null;
     },
-    [supabaseEnabled, vehicles, userId, selectVehicle, loadData]
+    [useLocalDemo, vehicles, userId, selectVehicle, loadData]
   );
 
   const deleteVehicle = useCallback(
     async (vehicleId: string) => {
-      if (!supabaseEnabled) {
+      if (useLocalDemo) {
         const nextVehicles = vehicles.filter((v) => v.id !== vehicleId);
         const nextRecords = records.filter((r) => r.vehicle_id !== vehicleId);
         persistLocalVehicles(nextVehicles);
@@ -369,7 +371,7 @@ export function useGarageStore() {
       await loadData();
     },
     [
-      supabaseEnabled,
+      useLocalDemo,
       vehicles,
       records,
       activeVehicleId,
@@ -395,7 +397,7 @@ export function useGarageStore() {
       const totalCost =
         Number(values.parts_cost || 0) + Number(values.labor_cost || 0);
 
-      if (!supabaseEnabled) {
+      if (useLocalDemo) {
         const now = new Date().toISOString();
         const recordId = existing?.id ?? `rec-${crypto.randomUUID()}`;
         const keptPhotos = (existing?.photos ?? []).filter(
@@ -531,12 +533,12 @@ export function useGarageStore() {
 
       await loadData();
     },
-    [supabaseEnabled, records, vehicles, userId, loadData]
+    [useLocalDemo, records, vehicles, userId, loadData]
   );
 
   const deleteServiceRecord = useCallback(
     async (recordId: string) => {
-      if (!supabaseEnabled) {
+      if (useLocalDemo) {
         persistLocalRecords(records.filter((r) => r.id !== recordId));
         return;
       }
@@ -556,7 +558,7 @@ export function useGarageStore() {
 
       await loadData();
     },
-    [supabaseEnabled, records, loadData]
+    [useLocalDemo, records, loadData]
   );
 
   const activeVehicle =
@@ -573,7 +575,7 @@ export function useGarageStore() {
     activeVehicleId: activeVehicle?.id ?? null,
     activeVehicleRecords,
     loading,
-    isDemoMode: !supabaseEnabled,
+    isDemoMode: useLocalDemo,
     userEmail,
     error,
     selectVehicle,
